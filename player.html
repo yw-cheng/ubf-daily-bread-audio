@@ -16,27 +16,28 @@
   button[aria-pressed="true"] { background: #633806; color: #fff; }
   button:focus-visible, input:focus-visible { outline: 3px solid #B84A14; outline-offset: 2px; }
   .lang button { flex: 1; }
-  #play { width: 112px; height: 112px; border-radius: 50%; background: #B84A14; color: #fff; font-size: 20px; }
+  #play { width: 112px; height: 112px; border-radius: 50%; background: #B84A14; color: #fff; font-size: 18px; line-height: 1.3; }
   .controls { margin: 36px 0 28px; gap: 18px; }
   input[type=range] { width: 100%; height: 32px; accent-color: #B84A14; }
   .time { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; color: #633806; margin-bottom: 24px; }
-  #msg { min-height: 1.6em; margin-top: 24px; line-height: 1.6; }
+  #msg { white-space: pre-line; min-height: 1.6em; margin-top: 24px; line-height: 1.6; }
 </style>
 </head>
 <body>
 <main>
-  <p class="small">UBF 每日天糧</p>
+  <p class="small">UBF 每日天糧 Daily Bread</p>
   <h1 id="day">聽天糧</h1>
   <div class="row lang"><button id="zh" type="button">中文</button><button id="en" type="button">English</button></div>
   <div class="row controls">
-    <button id="back" type="button" aria-label="倒退 15 秒">−15 秒</button>
-    <button id="play" type="button">播放</button>
-    <button id="fwd" type="button" aria-label="前進 15 秒">+15 秒</button>
+    <button id="back" type="button" aria-label="倒退 15 秒">−15 s</button>
+    <button id="play" type="button">播放 Play</button>
+    <button id="fwd" type="button" aria-label="前進 15 秒">+15 s</button>
   </div>
   <input id="bar" type="range" min="0" max="100" value="0" step="1" aria-label="播放進度">
   <div class="time"><span id="now">0:00</span><span id="all">0:00</span></div>
-  <button id="rate" type="button">速度 1×</button>
-  <p id="msg" class="small" role="status">按「播放」以後，就可以離開這個畫面。</p>
+  <button id="rate" type="button">速度 Speed 1×</button>
+  <p id="msg" class="small" role="status">按「播放」以後，就可以離開這個畫面。
+Tap Play, then you can leave this screen.</p>
   <audio id="a" preload="metadata"></audio>
 </main>
 <script>
@@ -46,7 +47,7 @@ const q = new URLSearchParams(location.search);
 const pick = (l) => { const f = q.get(l) || ''; return new RegExp('^\\d{4}-\\d\\d-\\d\\d-' + l + '-[\\w-]{4,20}\\.mp3$').test(f) ? f : ''; };
 const files = { zh: pick('zh'), en: pick('en') };
 const any = files.zh || files.en, [, m, d] = any ? any.split('-').map(Number) : [];
-if (any) $('day').textContent = m + ' 月 ' + d + ' 日';
+if (any) $('day').textContent = m + ' 月 ' + d + ' 日 · ' + m + '/' + d;
 let lang = q.get('l') === 'en' && files.en ? 'en' : files.zh ? 'zh' : 'en', backup = false;
 const rates = [1, 1.25, 1.5, 0.75];
 const src = () => (backup ? 'https://cdn.jsdelivr.net/gh/yw-cheng/ubf-daily-bread-audio@main/' : '') + files[lang];
@@ -55,7 +56,7 @@ const say = (t) => { $('msg').textContent = t; };
 
 function load() {
   ['zh', 'en'].forEach((l) => { $(l).hidden = !files[l]; $(l).setAttribute('aria-pressed', l === lang); });
-  if (!any) { $('play').disabled = true; return say('找不到這天的語音。請回到 LINE，重新按「今天天糧」。'); }
+  if (!any) { $('play').disabled = true; return say('找不到這天的語音。請回到 LINE，重新按「今天天糧」。\nNo audio for this day. Go back to LINE and open Today again.'); }
   a.src = src();
   a.playbackRate = a.defaultPlaybackRate;
   if ('mediaSession' in navigator && window.MediaMetadata) {
@@ -63,7 +64,7 @@ function load() {
   }
 }
 function start() {
-  a.play().catch((e) => { if (e.name === 'NotAllowedError') say('請按「播放」。'); });
+  a.play().catch((e) => { if (e.name === 'NotAllowedError') say('請按「播放」。\nPlease tap Play.'); });
 }
 const skip = (n) => { if (a.duration) a.currentTime = Math.min(Math.max(a.currentTime + n, 0), a.duration); };
 
@@ -72,16 +73,16 @@ $('play').onclick = () => { a.paused ? start() : a.pause(); };
 $('back').onclick = () => skip(-15);
 $('fwd').onclick = () => skip(15);
 $('bar').oninput = () => { if (a.duration) a.currentTime = $('bar').value; };
-$('rate').onclick = () => { a.defaultPlaybackRate = a.playbackRate = rates[(rates.indexOf(a.playbackRate) + 1) % rates.length]; $('rate').textContent = '速度 ' + a.playbackRate + '×'; };
-a.onplay = () => { $('play').textContent = '暫停'; say('可以離開這個畫面，聲音會繼續。'); };
-a.onpause = () => { $('play').textContent = '播放'; };
-a.onended = () => say('聽完了。回到 LINE 按「我讀完了」，就可以集點。');
+$('rate').onclick = () => { a.defaultPlaybackRate = a.playbackRate = rates[(rates.indexOf(a.playbackRate) + 1) % rates.length]; $('rate').textContent = '速度 Speed ' + a.playbackRate + '×'; };
+a.onplay = () => { $('play').textContent = '暫停 Pause'; say('可以離開這個畫面，聲音會繼續。\nYou can leave this screen. The audio will keep playing.'); };
+a.onpause = () => { $('play').textContent = '播放 Play'; };
+a.onended = () => say('聽完了。回到 LINE 按「我讀完了」，就可以集點。\nFinished. Go back to LINE and tap “Done reading” for your stamp.');
 a.onloadedmetadata = () => { $('bar').max = Math.floor(a.duration); $('all').textContent = mmss(a.duration); };
 a.ontimeupdate = () => { $('bar').value = a.currentTime; $('now').textContent = mmss(a.currentTime); };
 a.onerror = () => { // 新檔案還沒上網時，改用備用網址
   if (!any) return;
-  if (backup) return say('現在讀不到語音，請稍後再試。');
-  const on = $('play').textContent === '暫停' || !a.paused;
+  if (backup) return say('現在讀不到語音，請稍後再試。\nThe audio is not available now. Please try again later.');
+  const on = $('play').textContent.startsWith('暫停') || !a.paused;
   backup = true; load(); if (on) start();
 };
 if ('mediaSession' in navigator) {
